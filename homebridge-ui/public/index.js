@@ -9,6 +9,8 @@ const elements = {
     "auto-populate-away-mode-switches",
   ),
   exposeScheduleSwitches: document.getElementById("expose-schedule-switches"),
+  exposeAwaySwitches: document.getElementById("expose-away-switches"),
+  awaySetPointTempC: document.getElementById("away-setpoint-temp-c"),
   holdLength: document.getElementById("hold-length"),
   refresh: document.getElementById("refresh"),
   enableNotifications: document.getElementById("enable-notifications"),
@@ -104,6 +106,8 @@ function createDefaultConfig() {
     groups: [],
     autoPopulateAwayModeSwitches: false,
     exposeScheduleSwitches: false,
+    exposeAwaySwitches: false,
+    awaySetPointTempC: 10,
     enableNotifications: true,
     enableThermostatModeControl: false,
     holdLength: 1440,
@@ -126,6 +130,10 @@ function renderConfig(config) {
     config.autoPopulateAwayModeSwitches,
   );
   elements.exposeScheduleSwitches.checked = Boolean(config.exposeScheduleSwitches);
+  elements.exposeAwaySwitches.checked = Boolean(config.exposeAwaySwitches);
+  elements.awaySetPointTempC.value = String(
+    normalizeAwaySetPointTempC(config.awaySetPointTempC),
+  );
 
   elements.holdLength.value = String(normalizeHoldLength(config.holdLength));
   elements.refresh.value = String(normalizeRefresh(config.refresh));
@@ -298,6 +306,11 @@ async function saveAccount() {
 }
 
 async function saveAccessories() {
+  const awaySetPointTempC = normalizeAwaySetPointTempC(
+    elements.awaySetPointTempC.value,
+  );
+  elements.awaySetPointTempC.value = String(awaySetPointTempC);
+
   await persistPatch({
     devices: collectRows(elements.devicesList, "serialNumber"),
     groups: collectRows(elements.groupsList, "groupName"),
@@ -305,6 +318,8 @@ async function saveAccessories() {
       elements.autoPopulateAwayModeSwitches.checked,
     ),
     exposeScheduleSwitches: Boolean(elements.exposeScheduleSwitches.checked),
+    exposeAwaySwitches: Boolean(elements.exposeAwaySwitches.checked),
+    awaySetPointTempC,
   });
   showToast("success", "Accessory settings saved.");
 }
@@ -439,6 +454,12 @@ function renderDiagnostics() {
       "Schedule Switches",
       config.exposeScheduleSwitches ? "enabled" : "disabled",
     ],
+    [
+      "Away Switches",
+      config.exposeAwaySwitches
+        ? `enabled (${normalizeAwaySetPointTempC(config.awaySetPointTempC)} °C)`
+        : "disabled",
+    ],
   ]);
 
   addDiagnosticCard("Behavior", [
@@ -486,6 +507,10 @@ function getDraftConfig() {
       elements.autoPopulateAwayModeSwitches.checked,
     ),
     exposeScheduleSwitches: Boolean(elements.exposeScheduleSwitches.checked),
+    exposeAwaySwitches: Boolean(elements.exposeAwaySwitches.checked),
+    awaySetPointTempC: normalizeAwaySetPointTempC(
+      elements.awaySetPointTempC.value,
+    ),
     holdLength: normalizeHoldLength(elements.holdLength.value),
     refresh: normalizeRefresh(elements.refresh.value),
     enableNotifications: Boolean(elements.enableNotifications.checked),
@@ -526,6 +551,14 @@ function getHoldSummary(value) {
     return "permanent hold";
   }
   return `${holdLength} minute timed hold`;
+}
+
+function normalizeAwaySetPointTempC(value) {
+  const parsed = Number.parseFloat(value);
+  if (!Number.isFinite(parsed)) {
+    return 10;
+  }
+  return Math.min(30, Math.max(5, parsed));
 }
 
 function normalizeHoldLength(value) {
@@ -582,6 +615,8 @@ function bindEvents() {
     elements.password,
     elements.autoPopulateAwayModeSwitches,
     elements.exposeScheduleSwitches,
+    elements.exposeAwaySwitches,
+    elements.awaySetPointTempC,
     elements.holdLength,
     elements.refresh,
     elements.enableNotifications,

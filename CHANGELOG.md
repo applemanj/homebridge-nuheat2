@@ -2,6 +2,13 @@
 
 All notable changes to this project should be documented in this file
 
+## [1.6.1] - 2026-12-01
+
+### Fixed
+
+- Send `scheduleMode: HOLD` (`2`) without `holdSetPointDateTime` when `holdLength` is `0`, instead of falling through to `SCHEDULE_MODE.AUTO` (`1`) and leaving the thermostat on its regular schedule
+- Expose `exposeAwaySwitches` and `awaySetPointTempC` in the custom Homebridge Config UI and `config.schema.json` layout so they can be configured without editing raw JSON
+
 ## [1.6.0] - 2026-11-24
 
 ### Added

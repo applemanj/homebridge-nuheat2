@@ -216,6 +216,38 @@ function createResponse({ status = 200, url = settings_1.NUHEAT_API_AUTHORIZE_UR
     strict_1.default.equal(messages.some((message) => message.includes("serialNumber")), false);
     strict_1.default.equal(messages.some((message) => message.includes("scheduleMode")), false);
 });
+(0, node_test_1.default)("setHeatSetpoint maps holdLength 0, timed, and permanent hold payloads", async () => {
+    const calls = [];
+    const api = new NuHeatAPI("user@example.com", "password", (0, helpers_1.createLogStub)());
+    api.refreshAccessToken = async () => true;
+    api.fetch = async (url, options) => {
+        calls.push({ url, body: JSON.parse(options.body) });
+        return createResponse({ status: 204, url });
+    };
+    await api.setHeatSetpoint("123456789", "2951", 0);
+    await api.setHeatSetpoint("123456789", "2951", 60);
+    await api.setHeatSetpoint("123456789", "2951", 1440);
+    const expectedUrl = (0, settings_1.buildNuHeatApiUrl)("/api/v1/Thermostat");
+    strict_1.default.equal(calls[0].url, expectedUrl);
+    strict_1.default.deepEqual(calls[0].body, {
+        serialNumber: "123456789",
+        setPointTemp: "2951",
+        scheduleMode: 2,
+    });
+    strict_1.default.equal(calls[1].url, expectedUrl);
+    strict_1.default.equal(calls[1].body.serialNumber, "123456789");
+    strict_1.default.equal(calls[1].body.setPointTemp, "2951");
+    strict_1.default.equal(calls[1].body.scheduleMode, 2);
+    strict_1.default.equal(typeof calls[1].body.holdSetPointDateTime, "string");
+    strict_1.default.equal(calls[1].body.holdSetPointDateTime.endsWith("Z"), true);
+    strict_1.default.equal(Number.isNaN(Date.parse(calls[1].body.holdSetPointDateTime)), false);
+    strict_1.default.equal(calls[2].url, expectedUrl);
+    strict_1.default.deepEqual(calls[2].body, {
+        serialNumber: "123456789",
+        setPointTemp: "2951",
+        scheduleMode: 3,
+    });
+});
 (0, node_test_1.default)("setThermostatMode targets the v2 mode endpoints", async () => {
     const calls = [];
     const api = new NuHeatAPI("user@example.com", "password", (0, helpers_1.createLogStub)());

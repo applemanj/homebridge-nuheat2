@@ -235,13 +235,15 @@ class NuHeatAPI {
     let holdSetPointDateTime: string | undefined;
     if (holdLength >= 1440) {
       scheduleMode = SCHEDULE_MODE.PERMANENT_HOLD;
-    } else if (holdLength > 0) {
+    } else if (holdLength >= 0) {
       scheduleMode = SCHEDULE_MODE.HOLD;
-      holdSetPointDateTime =
-        new Date(Date.now() + holdLength * 60 * 1000)
-          .toISOString()
-          .split(".")[0]
-          .toString() + "Z";
+      if (holdLength > 0) {
+        holdSetPointDateTime =
+          new Date(Date.now() + holdLength * 60 * 1000)
+            .toISOString()
+            .split(".")[0]
+            .toString() + "Z";
+      }
     } else {
       scheduleMode = SCHEDULE_MODE.AUTO;
     }

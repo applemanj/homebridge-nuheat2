@@ -287,6 +287,43 @@ test("setHeatSetpoint does not log the raw thermostat payload at info level", as
   );
 });
 
+test("setHeatSetpoint maps holdLength 0, timed, and permanent hold payloads", async () => {
+  const calls: Array<{ url: string; body: any }> = [];
+  const api = new NuHeatAPI("user@example.com", "password", createLogStub());
+  api.refreshAccessToken = async () => true;
+  api.fetch = async (url: string, options: any) => {
+    calls.push({ url, body: JSON.parse(options.body) });
+    return createResponse({ status: 204, url });
+  };
+
+  await api.setHeatSetpoint("123456789", "2951", 0);
+  await api.setHeatSetpoint("123456789", "2951", 60);
+  await api.setHeatSetpoint("123456789", "2951", 1440);
+
+  const expectedUrl = buildNuHeatApiUrl("/api/v1/Thermostat");
+  assert.equal(calls[0].url, expectedUrl);
+  assert.deepEqual(calls[0].body, {
+    serialNumber: "123456789",
+    setPointTemp: "2951",
+    scheduleMode: 2,
+  });
+
+  assert.equal(calls[1].url, expectedUrl);
+  assert.equal(calls[1].body.serialNumber, "123456789");
+  assert.equal(calls[1].body.setPointTemp, "2951");
+  assert.equal(calls[1].body.scheduleMode, 2);
+  assert.equal(typeof calls[1].body.holdSetPointDateTime, "string");
+  assert.equal(calls[1].body.holdSetPointDateTime.endsWith("Z"), true);
+  assert.equal(Number.isNaN(Date.parse(calls[1].body.holdSetPointDateTime)), false);
+
+  assert.equal(calls[2].url, expectedUrl);
+  assert.deepEqual(calls[2].body, {
+    serialNumber: "123456789",
+    setPointTemp: "2951",
+    scheduleMode: 3,
+  });
+});
+
 test("setThermostatMode targets the v2 mode endpoints", async () => {
   const calls: Array<{ url: string; body: any }> = [];
   const api = new NuHeatAPI("user@example.com", "password", createLogStub());
